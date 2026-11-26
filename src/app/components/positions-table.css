@@ -1,0 +1,56 @@
+.pnl-value {
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.pnl-value.profit { color: var(--color-safe); }
+.pnl-value.loss { color: var(--color-danger); }
+
+.trade-history {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border-color);
+}
+
+.trade-history h4 {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.trade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.trade-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: var(--bg-dark);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.trade-time {
+  color: var(--text-muted);
+  font-family: monospace;
+  min-width: 80px;
+}
+
+.trade-message {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.trade-quantity {
+  color: var(--color-accent);
+  font-family: monospace;
+  font-weight: 600;
+}

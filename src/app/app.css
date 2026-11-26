@@ -1,0 +1,453 @@
+@import './components/auth-card.css';
+@import './components/top-bar.css';
+@import './components/account-summary.css';
+@import './components/chart-panel.css';
+@import './components/positions-table.css';
+@import './components/orderbook-panel.css';
+@import './components/news-feed.css';
+@import './components/instrument-selector.css';
+@import './components/margin-simulation-panel.css';
+
+/* Основная сетка */
+.dashboard-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.grid-layout {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Карточки */
+.card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+}
+
+.card h3 {
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Утилиты */
+.text-muted { color: var(--text-muted); }
+.text-primary { color: var(--color-accent); }
+
+.empty-state {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px;
+  font-style: italic;
+}
+
+.loading-text {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px;
+}
+
+/* Таблицы */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+td {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Бейджи */
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.long { background: rgba(76, 175, 80, 0.2); color: var(--color-safe); }
+.badge.short { background: rgba(241, 123, 18, 0.32); color: #ff8400; }
+
+/* Оверлей */
+.canvas-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Модалки */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: var(--bg-card);
+  padding: 30px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.modal-content h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.dot.close-trade { 
+  background: #ab47bc; 
+  width: 8px;
+  height: 8px;
+  border-radius: 0; 
+  transform: rotate(45deg);
+  display: inline-block;
+  margin: 0 4px;
+}
+
+.dot.open-trade { background: #29b6f6; width: 8px; height: 8px; border-radius: 50%; }
+
+/* Кнопка сворачивания */
+.collapse-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.collapse-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Кнопки прокрутки */
+.scroll-down-btn, .scroll-up-btn {
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+.scroll-down-btn:hover, .scroll-up-btn:hover {
+  opacity: 0.85;
+}
+.scroll-up-btn {
+  margin-right: auto;
+}
+
+/* Стилизация ваших сделок в ленте */
+.user-trade-item {
+  background: rgba(33, 150, 243, 0.05);
+  border-left: 3px solid #2196f3;
+}
+.user-trade-item .news-type-dot {
+  background: #2196f3 !important;
+}
+
+/* Карточка статистики */
+.statistics-panel {
+  grid-column: span 1;
+}
+
+.stats-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: var(--bg-dark);
+  border-radius: 8px;
+}
+
+.stat-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-metric .label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-metric .value {
+  font-size: 16px;
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.stats-top {
+  margin-bottom: 20px;
+}
+
+.stats-top h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+}
+
+.stats-top-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg-dark);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  border-left: 3px solid transparent;
+}
+
+.stats-top-item.winner {
+  border-left-color: var(--color-success);
+}
+
+.stats-top-item.loser {
+  border-left-color: var(--color-danger);
+}
+
+.inst-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inst-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.inst-ticker {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.inst-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.inst-pnl {
+  font-weight: 600;
+  font-size: 14px;
+  font-family: monospace;
+}
+
+.inst-details {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stats-instruments {
+  margin-top: 20px;
+}
+
+.stats-instruments h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+}
+
+.stats-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-table-header {
+  display: grid;
+  grid-template-columns: 2fr 80px 120px 100px 120px;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-dark);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stats-table-row {
+  display: grid;
+  grid-template-columns: 2fr 80px 120px 100px 120px;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-dark);
+  border-radius: 6px;
+  align-items: center;
+  font-size: 13px;
+  transition: background 0.15s;
+}
+
+.stats-table-row:hover {
+  background: var(--bg-hover);
+}
+
+.stat-value {
+  font-family: monospace;
+  font-size: 13px;
+  text-align: right;
+}
+
+.stats-table-header span {
+  text-align: right;
+}
+
+.stats-table-header span:first-child {
+  text-align: left;
+}
+
+.stats-table-row .inst-info {
+  text-align: left;
+}
+
+.tooltip {
+  text-transform: none !important;
+  font-size: 12px !important;
+  letter-spacing: normal !important;
+}
+
+/* Кастомный скроллбар для всей страницы */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-dark, #1a1a1a);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+  border: 2px solid var(--bg-dark, #1a1a1a);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #666;
+}
+
+/* Для Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #444 var(--bg-dark, #1a1a1a);
+}
+
+/* Скроллбар внутри ленты новостей — чуть шире */
+.news-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.news-list::-webkit-scrollbar-thumb {
+  background: #555;
+}
+
+.news-list::-webkit-scrollbar-thumb:hover {
+  background: #777;
+}
+
+/* Кликабельные элементы с hover-эффектом */
+.clickable {
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.clickable:hover {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.05));
+}
+
+/* Специально для строк таблицы статистики */
+.stats-table-row.clickable:hover {
+  background: rgba(33, 150, 243, 0.08);
+}
+
+/* Специально для карточек риска */
+.risk-instrument.clickable:hover {
+  border-color: var(--color-accent, #2196f3);
+  box-shadow: 0 0 0 1px var(--color-accent, #2196f3);
+}
+
+.risk-top-item.clickable:hover {
+  background: rgba(33, 150, 243, 0.08);
+}
+
+.stats-top-item.clickable:hover {
+  background: rgba(33, 150, 243, 0.08);
+}

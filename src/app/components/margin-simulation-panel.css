@@ -1,0 +1,184 @@
+/* Переключатель режимов */
+.mode-toggle {
+  display: flex;
+  gap: 4px;
+  margin-right: 12px;
+}
+
+.mode-btn {
+  padding: 6px 12px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background: var(--color-accent);
+  color: white;
+  border-color: var(--color-accent);
+}
+
+.mode-btn:hover:not(.active) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Режим риска портфеля */
+.risk-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: var(--bg-dark);
+  border-radius: 8px;
+}
+
+.risk-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.risk-metric .label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.risk-metric .value {
+  font-size: 16px;
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.risk-instruments {
+  margin-bottom: 20px;
+}
+
+.risk-instruments h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+}
+
+.risk-instrument {
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--bg-dark);
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.inst-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.inst-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.inst-share {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent);
+  font-family: monospace;
+}
+
+.inst-bar {
+  height: 6px;
+  background: var(--bg-card);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.inst-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-accent), #64b5f6);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.inst-details {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-family: monospace;
+  color: var(--text-muted);
+}
+
+.risk-top {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.risk-top h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.risk-top-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-dark);
+  border-radius: 4px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.risk-top-item.danger {
+  border-left: 3px solid var(--color-danger);
+}
+
+.risk-top-item .inst-name {
+  font-size: 13px;
+}
+
+.risk-top-item .inst-pnl {
+  font-weight: 600;
+  font-family: monospace;
+  color: var(--color-danger);
+}
+
+.risk-top-item .inst-margin {
+  font-weight: 600;
+  font-family: monospace;
+  color: var(--color-accent);
+}
+
+.panel-header h3 {
+  min-width: 200px;
+  flex-shrink: 0;
+}
+
+/* //// */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-header h3 {
+  min-width: 220px;
+}

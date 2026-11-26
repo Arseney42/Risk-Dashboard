@@ -1,0 +1,52 @@
+.orderbook-content {
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.ob-header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.ob-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.ob-row.ask { color: var(--color-danger); }
+.ob-row.bid { color: var(--color-safe); }
+
+.ob-spread {
+  text-align: center;
+  padding: 10px 0;
+  margin: 8px 0;
+  border-top: 1px dashed var(--border-color);
+  border-bottom: 1px dashed var(--border-color);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ob-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.legend-bid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-ask {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

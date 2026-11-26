@@ -1,0 +1,804 @@
+<div class="dashboard-container">
+  @if (!auth.isLoggedIn()) {
+    <div class="auth-card">
+      <h2>🔐 Вход в Risk Dashboard</h2>
+      <form (submit)="handleLogin($event)" class="auth-form">
+        <input type="email" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" placeholder="Email" required />
+        <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" placeholder="Пароль" required />
+        <button type="submit" [disabled]="loading()" class="btn-primary">
+          {{ loading() ? 'Подключение...' : 'Войти' }}
+        </button>
+      </form>
+      <p class="status-text">{{ status() }}</p>
+    </div>
+  }
+
+  @if (auth.isLoggedIn()) {
+    <header class="top-bar">
+      <div class="logo">Risk Dashboard</div>
+      <div class="top-bar-actions">
+        <span class="connection-status" [class.warn]="market.connectionState() !== 'online'">
+          ● {{ status() }}
+          @if (market.connectionState() === 'reconnecting') { · переподключение... }
+          @if (market.connectionState() === 'offline') { · соединение потеряно, восстанавливаем... }
+        </span>
+        <button class="btn-secondary" (click)="logout()">Выйти</button>
+      </div>
+    </header>
+
+    <main class="grid-layout">
+      <section class="card account-summary" id="account-section">
+        <div class="panel-header">
+          <h3>💼 Состояние счёта</h3>
+          <div class="header-right">
+            <div class="board-selector">
+              @for (board of boards; track board) {
+                <button 
+                  (click)="selectedBoard.set(board)" 
+                  [class.active]="selectedBoard() === board"
+                  class="board-btn"
+                >
+                  {{ getBoardName(board) }}
+                </button>
+              }
+            </div>
+            <button class="collapse-btn" (click)="toggleCollapse('account')" [title]="collapsedSections()['account'] ? 'Развернуть' : 'Свернуть'">
+              {{ collapsedSections()['account'] ? '+' : '−' }}
+            </button>
+          </div>
+        </div>
+
+        @if (!collapsedSections()['account']) {
+          <div>
+            @if (auth.deposit() > 0) {
+              <div class="metrics-grid">
+                <div class="metric">
+                  <span class="label">Депозит (без плеча)</span>
+                  <span class="value">{{ formatMoney(auth.deposit()) }} ₽</span>
+                </div>
+                <div class="metric">
+                  <span class="label">Занято в марже (MR)</span>
+                  <span class="value highlight">{{ formatMoney(totalMargin()) }} ₽</span>
+                </div>
+                <div class="metric tooltip-container">
+                  <span class="label">
+                    Лимит дневной просадки (DD)
+                    <span class="tooltip">Максимально допустимый убыток за день по правилам проп-счёта.</span>
+                  </span>
+                  <span class="value">
+                    {{ formatMoney(totalDrawdown()) }} ₽
+                  </span>
+                </div>
+                <div class="metric tooltip-container">
+                  <span class="label">
+                    Финрезультат (RZ)
+                    <span class="tooltip">Реальный P&L за день: прибыль/убыток по закрытым сделкам + нереализованный P&L по открытым позициям − комиссии.</span>
+                  </span>
+                  <span class="value" [class.danger]="totalFinRes() < 0" [class.safe]="totalFinRes() >= 0">
+                    {{ formatMoney(totalFinRes()) }} ₽
+                  </span>
+                </div>
+              </div>
+
+              <div class="risk-gauge-mini">
+                <div class="gauge-labels">
+                  <span class="tooltip-container">Использовано: {{ drawdownLimitUsagePercent() | number:'1.1-1' }}%
+                    <span class="tooltip">Какая часть лимита дневной просадки уже использована (по модулю убытка).</span>
+                  </span>
+                  <span class="buffer-label tooltip-container">Буфер: {{ safetyBufferPercent() | number:'1.1-1' }}% ({{ formatMoney(safetyBufferRub()) }} ₽)
+                    <span class="tooltip">Сколько ещё можно потерять до принудительного закрытия позиций. Рассчитывается как DD − |RZ|.</span>
+                  </span>
+                </div>
+                <div class="gauge-bar">
+                  <div class="gauge-fill used" [style.width.%]="drawdownLimitUsagePercent()" [class]="drawdownRiskColor()"></div>
+                  <div class="gauge-fill buffer" [style.width.%]="safetyBufferPercent()"></div>
+                </div>
+                <div class="gauge-footer">
+                  <span class="text-muted">Максимум ещё можно купить: <strong>{{ maxLotsAffordable() }} лотов</strong></span>
+                </div>
+              </div>
+            } @else {
+              <p class="loading-text">Ожидание данных...</p>
+            }
+
+            @if (filteredFinrezList().length > 0) {
+              <table class="details-table">
+                <thead>
+                  <tr><th>Счёт</th><th>Маржа</th><th>Доступно</th><th>Ср-ва с плечом</th></tr>
+                </thead>
+                <tbody>
+                  @for (r of filteredFinrezListFormatted(); track (r.br + '-' + r.ta) || $index) {
+                    <tr>
+                      <td>{{ r.dn }}</td>
+                      <td>{{ formatMoney(r.mrAbs) }}</td>
+                      <td>{{ formatMoney(r.af) }}</td>
+                      <td>{{ formatMoney(r.tf) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card margin-simulation-panel">
+        <div class="panel-header">
+          <h3>🧮 {{ riskPanelMode() === 'simulation' ? 'Симуляция маржи' : riskPanelMode() === 'risk' ? 'Риск портфеля' : 'Статистика' }}</h3>
+          <div class="mode-toggle">
+            <button 
+              (click)="riskPanelMode.set('simulation')" 
+              [class.active]="riskPanelMode() === 'simulation'"
+              class="mode-btn"
+            >
+              Симуляция
+            </button>
+            <button 
+              (click)="riskPanelMode.set('risk')" 
+              [class.active]="riskPanelMode() === 'risk'"
+              class="mode-btn"
+            >
+              Риск
+            </button>
+            <button 
+              (click)="riskPanelMode.set('statistics')" 
+              [class.active]="riskPanelMode() === 'statistics'"
+              class="mode-btn"
+            >
+              Статистика
+            </button>
+          </div>
+          <button class="collapse-btn" (click)="toggleCollapse('simulation')" [title]="collapsedSections()['simulation'] ? 'Развернуть' : 'Свернуть'">
+            {{ collapsedSections()['simulation'] ? '+' : '−' }}
+          </button>
+        </div>
+
+        @if (!collapsedSections()['simulation']) {
+          <div>
+            @if (riskPanelMode() === 'simulation') {
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <label>Количество лотов</label>
+                  <input type="number" [ngModel]="simQuantity()" (ngModelChange)="simQuantity.set($event)" min="1" max="1000" />
+                </div>
+                <div class="sim-field">
+                  <label>Направление</label>
+                  <div class="sim-direction">
+                    <button (click)="simDirection.set('long')" [class.active]="simDirection() === 'long'">Лонг</button>
+                    <button (click)="simDirection.set('short')" [class.active]="simDirection() === 'short'">Шорт</button>
+                  </div>
+                </div>
+                <div class="sim-field tooltip-container">
+                  <label (click)="simMarginRate.set(actualMarginRate())" style="cursor: pointer;" title="Кликните, чтобы подставить авто-значение">
+                    ГО (%) — авто: {{ actualMarginRatePercentDisplay() }}%
+                    <span class="tooltip">Кликните по надписи, чтобы подставить авто-значение. Гарантийное обеспечение — процент от стоимости позиции, который брокер замораживает как залог. Для проп-счётов обычно 0.1-0.5%.</span>
+                  </label>
+                  <input type="number" [ngModel]="simMarginRate() * 100" (ngModelChange)="simMarginRate.set($event / 100)" min="0.01" max="100" step="0.01" />
+                </div>
+              </div>
+
+              <div class="sim-results">
+                <div class="sim-result">
+                  <span class="sim-label">Направление:</span>
+                  <span class="sim-value" [class.long]="simDirection() === 'long'" [class.short]="simDirection() === 'short'">
+                    {{ simDirection() === 'long' ? 'Лонг (покупка)' : 'Шорт (продажа)' }}
+                  </span>
+                </div>
+                <div class="sim-result">
+                  <span class="sim-label">Цена входа:</span>
+                  <span class="sim-value">{{ formatMoney(+(simDirection() === 'long' ? market.orderBookData()?.bestAsk || '0' : market.orderBookData()?.bestBid || '0')) }} ₽</span>
+                </div>
+                <div class="sim-result">
+                  <span class="sim-label">Доп. маржа:</span>
+                  <span class="sim-value">{{ formatMoney(simulatedMargin()) }} ₽</span>
+                </div>
+                <div class="sim-result">
+                  <span class="sim-label">Всего маржи:</span>
+                  <span class="sim-value">{{ formatMoney(simulatedTotalMargin()) }} ₽</span>
+                </div>
+                <div class="sim-result">
+                  <span class="sim-label">Использование DD:</span>
+                  <span class="sim-value" [class]="simulatedRiskColor()">{{ simulatedDDUsage() | number:'1.1-1' }}%</span>
+                </div>
+              </div>
+            } @else if (riskPanelMode() === 'risk') {
+              @if (portfolioRisk().instruments.length === 0) {
+                <p class="empty-state">Нет открытых позиций</p>
+              } @else {
+                <div class="risk-summary">
+                  <div class="risk-metric">
+                    <span class="label">Всего вложено</span>
+                    <span class="value">{{ formatMoney(portfolioRisk().totalValue) }} ₽</span>
+                  </div>
+                  <div class="risk-metric tooltip-container">
+                    <span class="label">
+                      Общий P&L
+                      <span class="tooltip">Сумма нереализованной прибыли/убытка по всем открытым позициям. Рассчитывается как (текущая цена − средняя) × объём для лонга и наоборот для шорта.</span>
+                    </span>
+                    <span class="value" [class.danger]="portfolioRisk().totalPnL < 0" [class.safe]="portfolioRisk().totalPnL >= 0">
+                      {{ portfolioRisk().totalPnL > 0 ? '+' : '' }}{{ formatMoney(portfolioRisk().totalPnL) }} ₽
+                    </span>
+                  </div>
+                  <div class="risk-metric">
+                    <span class="label">Занято в марже</span>
+                    <span class="value highlight">{{ formatMoney(portfolioRisk().totalMargin) }} ₽</span>
+                  </div>
+                </div>
+
+                <div class="risk-instruments">
+                  <h4 class="tooltip-container">Распределение по инструментам
+                    <span class="tooltip">Доля каждого инструмента в общем портфеле по стоимости (цена × объём). Показывает, насколько портфель сконцентрирован в одной бумаге.</span>
+                  </h4>
+                  @for (inst of portfolioRisk().instruments; track inst.securityId) {
+                    <div 
+                      class="risk-instrument clickable tooltip-container" 
+                      (click)="navigateToInstrument(inst.securityId)"
+                      title="Нажмите, чтобы перейти к графику инструмента"
+                    >
+                      <div class="inst-header">
+                        <span class="inst-name">{{ inst.name }}</span>
+                        <span class="inst-share">{{ inst.share | number:'1.1-1' }}%</span>
+                      </div>
+                      <div class="inst-bar">
+                        <div class="inst-bar-fill" [style.width.%]="inst.share"></div>
+                      </div>
+                      <div class="inst-details">
+                        <span>{{ formatMoney(inst.value) }} ₽</span>
+                        <span [class.danger]="inst.pnl < 0" [class.safe]="inst.pnl >= 0">
+                          {{ inst.pnl > 0 ? '+' : '' }}{{ formatMoney(inst.pnl) }} ₽
+                        </span>
+                        <span class="text-muted">{{ formatMoney(inst.margin) }} ₽ маржи</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                @if (portfolioRisk().topLosers.length > 0) {
+                  <div class="risk-top">
+                    <h4>⚠️ Наибольший убыток</h4>
+                    @for (inst of portfolioRisk().topLosers; track inst.securityId) {
+                      <div 
+                        class="risk-top-item danger clickable" 
+                        (click)="navigateToInstrument(inst.securityId)"
+                        title="Нажмите, чтобы перейти к графику инструмента"
+                      >
+                        <span class="inst-name">{{ inst.name }}</span>
+                        <span class="inst-pnl">{{ formatMoney(inst.pnl) }} ₽</span>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (portfolioRisk().topMargin.length > 0) {
+                  <div class="risk-top">
+                    <h4>📊 Больше всего маржи</h4>
+                    @for (inst of portfolioRisk().topMargin; track inst.securityId) {
+                      <div 
+                        class="risk-top-item clickable" 
+                        (click)="navigateToInstrument(inst.securityId)"
+                        title="Нажмите, чтобы перейти к графику инструмента"
+                      >
+                        <span class="inst-name">{{ inst.name }}</span>
+                        <span class="inst-margin">{{ formatMoney(inst.margin) }} ₽</span>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            } @else {
+              @if (tradeStats().totalTrades === 0) {
+                <p class="empty-state">Нет данных для статистики</p>
+              } @else {
+                <div class="stats-summary">
+                  <div class="stat-metric">
+                    <span class="label">Всего сделок</span>
+                    <span class="value">{{ tradeStats().totalTrades }}</span>
+                  </div>
+                  <div class="stat-metric tooltip-container">
+                    <span class="label">
+                      Общий P&L
+                      <span class="tooltip">Суммарная прибыль/убыток по всем закрытым сделкам за период, который отдаёт дневник трейдера. Включает комиссии.</span>
+                    </span>
+                    <span class="value" [class.danger]="tradeStats().totalPnl < 0" [class.safe]="tradeStats().totalPnl >= 0">
+                      {{ tradeStats().totalPnl > 0 ? '+' : '' }}{{ formatMoney(tradeStats().totalPnl) }} ₽
+                    </span>
+                  </div>
+                  <div class="stat-metric">
+                    <span class="label">Комиссии</span>
+                    <span class="value">{{ formatMoney(tradeStats().totalCommission) }} ₽</span>
+                  </div>
+                  <div class="stat-metric tooltip-container">
+                    <span class="label">
+                      Доля прибыльных
+                      <span class="tooltip">Процент сделок, завершившихся с прибылью. Например, 60% означает, что 6 из 10 сделок были в плюсе. Не учитывает размер прибыли/убытка — только факт.</span>
+                    </span>
+                    <span class="value" [class.safe]="tradeStats().winRate >= 50" [class.danger]="tradeStats().winRate < 50">
+                      {{ tradeStats().winRate | number:'1.1-1' }}%
+                    </span>
+                  </div>
+                  <div class="stat-metric tooltip-container">
+                    <span class="label">
+                      Средний P&L
+                      <span class="tooltip">Математическое ожидание на сделку: общий P&L, делённый на количество сделок. Показывает, сколько в среднем вы зарабатываете/теряете на одной сделке.</span>
+                    </span>
+                    <span class="value" [class.danger]="tradeStats().avgPnl < 0" [class.safe]="tradeStats().avgPnl >= 0">
+                      {{ tradeStats().avgPnl > 0 ? '+' : '' }}{{ formatMoney(tradeStats().avgPnl) }} ₽
+                    </span>
+                  </div>
+                  <div class="stat-metric tooltip-container">
+                    <span class="label">
+                      Лучшая сделка
+                      <span class="tooltip">{{ formatTradeTooltip(tradeStats().bestTradeData) }}</span>
+                    </span>
+                    <span class="value safe">+{{ formatMoney(tradeStats().bestTrade) }} ₽</span>
+                  </div>
+                  <div class="stat-metric tooltip-container">
+                    <span class="label">
+                      Худшая сделка
+                      <span class="tooltip">{{ formatTradeTooltip(tradeStats().worstTradeData) }}</span>
+                    </span>
+                    <span class="value danger">{{ formatMoney(tradeStats().worstTrade) }} ₽</span>
+                  </div>
+                </div>
+
+                @if (tradeStats().topWinners.length > 0) {
+                  <div class="stats-top">
+                    <h4>🏆 Топ прибыльных инструментов</h4>
+                    @for (inst of tradeStats().topWinners; track inst.ticker) {
+                      <div 
+                        class="stats-top-item winner clickable" 
+                        (click)="navigateToInstrument(inst.ticker)"
+                        title="Нажмите, чтобы перейти к графику инструмента"
+                      >
+                        <div class="inst-info">
+                          <span class="inst-name">{{ inst.name }}</span>
+                          <span class="inst-ticker">{{ inst.ticker }}</span>
+                        </div>
+                        <div class="inst-stats">
+                          <span class="inst-pnl safe">+{{ formatMoney(inst.totalPnl) }} ₽</span>
+                          <span class="inst-details">{{ inst.tradeCount }} сделок · {{ inst.winRate | number:'1.0-0' }}% прибыльных</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (tradeStats().topLosers.length > 0) {
+                  <div class="stats-top">
+                    <h4>⚠️ Топ убыточных инструментов</h4>
+                    @for (inst of tradeStats().topLosers; track inst.ticker) {
+                      <div 
+                        class="stats-top-item loser clickable" 
+                        (click)="navigateToInstrument(inst.ticker)"
+                        title="Нажмите, чтобы перейти к графику инструмента"
+                      >
+                        <div class="inst-info">
+                          <span class="inst-name">{{ inst.name }}</span>
+                          <span class="inst-ticker">{{ inst.ticker }}</span>
+                        </div>
+                        <div class="inst-stats">
+                          <span class="inst-pnl danger">{{ formatMoney(inst.totalPnl) }} ₽</span>
+                          <span class="inst-details">{{ inst.tradeCount }} сделок · {{ inst.winRate | number:'1.0-0' }}% прибыльных</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <div class="stats-instruments">
+                  <h4>📈 По всем инструментам</h4>
+                  <div class="stats-table">
+                    <div class="stats-table-header">
+                      <span>Инструмент</span>
+                      <span>Сделок</span>
+                      <span>P&L</span>
+                      <span class="tooltip-container">
+                        Прибыльных
+                        <span class="tooltip">Процент сделок по инструменту, завершившихся с прибылью.</span>
+                      </span>
+                      <span class="tooltip-container">
+                        Средний P&L
+                        <span class="tooltip">Средняя прибыль/убыток на одну сделку по этому инструменту.</span>
+                      </span>
+                    </div>
+                    @for (inst of tradeStats().byInstrument; track inst.ticker) {
+                      <div 
+                        class="stats-table-row clickable" 
+                        (click)="navigateToInstrument(inst.ticker)"
+                        title="Нажмите, чтобы перейти к графику инструмента"
+                      >
+                        <div class="inst-info">
+                          <span class="inst-name">{{ inst.name }}</span>
+                          <span class="inst-ticker">{{ inst.ticker }}</span>
+                        </div>
+                        <span class="stat-value">{{ inst.tradeCount }}</span>
+                        <span class="stat-value" [class.safe]="inst.totalPnl >= 0" [class.danger]="inst.totalPnl < 0">
+                          {{ inst.totalPnl > 0 ? '+' : '' }}{{ formatMoney(inst.totalPnl) }}
+                        </span>
+                        <span class="stat-value" [class.safe]="inst.winRate >= 50" [class.danger]="inst.winRate < 50">
+                          {{ inst.winRate | number:'1.0-0' }}%
+                        </span>
+                        <span class="stat-value" [class.safe]="inst.avgPnl >= 0" [class.danger]="inst.avgPnl < 0">
+                          {{ inst.avgPnl > 0 ? '+' : '' }}{{ formatMoney(inst.avgPnl) }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card chart-panel" id="chart-panel-section">
+        <div class="panel-header">
+          <h3>📈 График и события</h3>
+          <button class="collapse-btn" (click)="toggleCollapse('chart')" [title]="collapsedSections()['chart'] ? 'Развернуть' : 'Свернуть'">
+            {{ collapsedSections()['chart'] ? '+' : '−' }}
+          </button>
+        </div>
+
+        @if (!collapsedSections()['chart']) {
+          <div>
+            <div class="selectors">
+              <button (click)="showInstrumentSelector.set(true)" class="instrument-selector-btn">
+                {{ market.securitiesCache().get(selectedSecurityId())?.shortName || selectedSecurityId() }}
+                <span class="text-muted">({{ selectedSecurityId() }})</span>
+                <span class="chevron">▼</span>
+              </button>
+
+              <button (click)="toggleChartMode()" class="mode-toggle-btn">
+                {{ chartMode() === 'candles' ? 'Общий график' : 'Посекундный график' }}
+              </button>
+
+              @if (chartMode() === 'candles') {
+                <div class="security-selector">
+                  @for (tf of timeFrames; track tf.value) {
+                    <button (click)="changeTimeFrame(tf.value)" [class.active]="selectedTimeFrame() === tf.value">{{ tf.label }}</button>
+                  }
+                </div>
+              } @else {
+                <span class="mode-label">Последние 300 сделок</span>
+              }
+            </div>
+
+            <div class="canvas-wrapper">
+              <canvas #chartCanvas width="600" height="300"
+                      (mousemove)="onCanvasMouseMove($event)"
+                      (mouseleave)="onCanvasMouseLeave()"
+                      (click)="onCanvasClick($event)"
+                      (mousedown)="onCanvasMouseDown($event)"
+                      (mouseup)="onCanvasMouseUp($event)">
+              </canvas>       
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="dot buy"></span> Исполнение</span>
+              <span class="legend-item"><span class="dot alert"></span> Сигнал / Крупная заявка</span>
+              <span class="legend-item"><span class="dot moex-news"></span> Новость MOEX</span>
+              <span class="legend-item"><span class="dot close-trade"></span> Закрытие позиции</span>
+              <span class="legend-item"><span class="dot open-trade"></span> Открытие позиции</span>
+              <button class="scroll-down-btn" (click)="scrollTo('news-feed-section')">Перейти к событиям ↓</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="card positions-table">
+        <div class="panel-header">
+          <h3>📈 Открытые позиции</h3>
+          <button class="collapse-btn" (click)="toggleCollapse('positions')" [title]="collapsedSections()['positions'] ? 'Развернуть' : 'Свернуть'">
+            {{ collapsedSections()['positions'] ? '+' : '−' }}
+          </button>
+        </div>
+
+        @if (!collapsedSections()['positions']) {
+          <div>
+            @if (positionsWithPnL().length > 0) {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Инструмент</th>
+                    <th>Направление</th>
+                    <th>Объём</th>
+                    <th>Средняя</th>
+                    <th>Текущая</th>
+                    <th>P&L</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (pos of positionsWithPnL(); track pos.s + '-' + pos.d + '-' + $index) {
+                    @if (pos.v > 0) {
+                      <tr>
+                        <td><strong>{{ pos.sn || pos.s }}</strong><br><small class="text-muted">{{ pos.s }}</small></td>
+                        <td><span class="badge" [class.long]="pos.d === 0" [class.short]="pos.d === 1">{{ pos.d === 0 ? 'Лонг' : 'Шорт' }}</span></td>
+                        <td>{{ pos.v }}</td>
+                        <td>{{ formatMoney(pos.p) }} ₽</td>
+                        <td>{{ formatMoney(pos.currentPrice) }} ₽</td>
+                        <td class="tooltip-container">
+                          <span class="pnl-value" [class.profit]="pos.pnl > 0" [class.loss]="pos.pnl < 0">
+                            {{ pos.pnl > 0 ? '+' : '' }}{{ formatMoney(pos.pnl) }} ₽
+                          </span>
+                          <span class="tooltip">Нереализованный P&L: (текущая цена − средняя цена) × объём. Для шорта: (средняя − текущая) × объём.</span>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="empty-state">Нет открытых позиций.</p>
+            }
+
+            @if (tradeHistory().length > 0) {
+              <div class="trade-history">
+                <h4>История закрытых сделок</h4>
+                <div class="trade-list">
+                  @for (trade of tradeHistory(); track trade.positionId + '-' + $index) {
+                    <div class="trade-item">
+                      <span class="trade-time">{{ newsAi.formatNewsTime(trade.closedAt) }}</span>
+                      <span class="badge" [class.long]="trade.direction === 'long'" [class.short]="trade.direction === 'short'">
+                        {{ trade.direction === 'long' ? 'Лонг' : 'Шорт' }}
+                      </span>
+                      <span class="trade-message">
+                        {{ trade.security?.name || trade.security?.isIn }} ×{{ trade.quantity?.buy ?? trade.quantity?.sell ?? 0 }}:
+                        {{ formatMoney(trade.money?.entryPrice) }} → {{ formatMoney(trade.money?.exitPrice) }} ₽
+                      </span>
+                      <span class="trade-pnl" [class.profit]="trade.result?.pnl > 0" [class.loss]="trade.result?.pnl < 0">
+                        {{ trade.result?.pnl > 0 ? '+' : '' }}{{ formatMoney(trade.result?.pnl) }} ₽
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <p class="empty-state" style="margin-top: 15px; font-size: 12px; font-style: normal;">
+                Закрытых сделок за сегодня нет. <br>
+              </p>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card orderbook-panel">
+        <div class="panel-header">
+          <h3>📖 Стакан</h3>
+          <button class="collapse-btn" (click)="toggleCollapse('orderbook')" [title]="collapsedSections()['orderbook'] ? 'Развернуть' : 'Свернуть'">
+            {{ collapsedSections()['orderbook'] ? '+' : '−' }}
+          </button>
+        </div>
+
+        @if (!collapsedSections()['orderbook']) {
+          <div>
+            @if (market.orderBookData()) {
+              @if (market.orderBookData().asks.length === 0 && market.orderBookData().bids.length === 0) {
+                <p class="empty-state">Стакан пуст.</p>
+              } @else {
+                <div class="orderbook-content">
+                  <div class="ob-header"><span>Цена</span><span>Объём</span></div>
+                  <div class="ob-asks">
+                    @for (ask of market.orderBookData().asks; track ask.rawPrice) {
+                      <div class="ob-row ask"><span>{{ ask.price }}</span><span>{{ ask.volume }}</span></div>
+                    }
+                  </div>
+                  
+                  <div class="ob-spread tooltip-container">
+                    Спред: <span class="text-primary">{{ orderBookSpreadRub() }} ₽</span> 
+                    (<span class="text-muted">{{ orderBookSpreadPercent() }}%</span>)
+                    <span class="tooltip">Разница между лучшей ценой продажи (Аск) и покупки (Бид). Чем меньше спред, тем ликвиднее инструмент.</span>
+                  </div>
+                  <div class="ob-legend">
+                    <span class="legend-bid tooltip-container">🟢 Бид
+                      <span class="tooltip">Лучшая цена покупки — максимальная цена, по которой кто-то готов купить прямо сейчас.</span>
+                    </span>
+                    <span class="legend-ask tooltip-container">🔴 Аск
+                      <span class="tooltip">Лучшая цена продажи — минимальная цена, по которой кто-то готов продать прямо сейчас.</span>
+                    </span>
+                  </div>
+
+                  <div class="ob-bids">
+                    @for (bid of market.orderBookData().bids; track bid.rawPrice) {
+                      <div class="ob-row bid"><span>{{ bid.price }}</span><span>{{ bid.volume }}</span></div>
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="empty-state">Загрузка стакана...</p>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card news-feed full-width" id="news-feed-section">
+        <div class="panel-header">
+          <h3>📰 Лента событий</h3>
+          <div class="header-right">
+            <button (click)="loadMoexNews()" class="btn-moex">📡 Обновление новостей</button>
+            <span class="news-count">{{ combinedFeed().length }} событий</span>
+            <button class="collapse-btn" (click)="toggleCollapse('news')" [title]="collapsedSections()['news'] ? 'Развернуть' : 'Свернуть'">
+              {{ collapsedSections()['news'] ? '+' : '−' }}
+            </button>
+          </div>
+        </div>
+
+        @if (!collapsedSections()['news']) {
+          <div>
+            <div class="news-filters">
+              <div class="category-tabs">
+                <button 
+                  (click)="selectedNewsCategory.set('all')" 
+                  [class.active]="selectedNewsCategory() === 'all'"
+                  class="cat-btn"
+                >
+                  Все <span class="cat-count">{{ newsCountByCategory().all }}</span>
+                </button>
+                <button 
+                  (click)="selectedNewsCategory.set('trades')" 
+                  [class.active]="selectedNewsCategory() === 'trades'"
+                  class="cat-btn cat-trades-btn"
+                >
+                  🤝 Мои сделки <span class="cat-count">{{ tradesCount() }}</span>
+                </button>
+                <button 
+                  (click)="selectedNewsCategory.set('exchange')" 
+                  [class.active]="selectedNewsCategory() === 'exchange'"
+                  class="cat-btn cat-exchange-btn"
+                >
+                  🏛️ Биржа <span class="cat-count">{{ newsCountByCategory().exchange }}</span>
+                </button>
+                <button 
+                  (click)="selectedNewsCategory.set('issuer')" 
+                  [class.active]="selectedNewsCategory() === 'issuer'"
+                  class="cat-btn cat-issuer-btn"
+                >
+                  🏢 Эмитенты <span class="cat-count">{{ newsCountByCategory().issuer }}</span>
+                </button>
+                <button 
+                  (click)="selectedNewsCategory.set('market')" 
+                  [class.active]="selectedNewsCategory() === 'market'"
+                  class="cat-btn cat-market-btn"
+                >
+                  📊 Рынок <span class="cat-count">{{ newsCountByCategory().market }}</span>
+                </button>
+                <button 
+                  (click)="selectedNewsCategory.set('other')" 
+                  [class.active]="selectedNewsCategory() === 'other'"
+                  class="cat-btn cat-other-btn"
+                >
+                  📰 Прочее <span class="cat-count">{{ newsCountByCategory().other }}</span>
+                </button>
+              </div>
+
+              <div class="feed-actions">
+                <button class="scroll-up-btn" (click)="scrollTo('chart-panel-section')">↑ Вернуться к графику</button>
+                <label class="ticker-filter tooltip-container">
+                  <input type="checkbox" [checked]="showOnlyRelatedToTicker()" (change)="showOnlyRelatedToTicker.set($any($event.target).checked)" />
+                  <span>Только по {{ selectedSecurityId().split('@')[0] }}</span>
+                  <span class="tooltip">Ограничивает ленту и вкладку «Мои сделки» текущим инструментом.</span>
+                </label>
+              </div>
+            </div>
+
+            @if (combinedFeed().length === 0) {
+              <p class="empty-state">
+                @if (selectedNewsCategory() === 'trades') {
+                  Сделок нет.
+                } @else if (showOnlyRelatedToTicker()) {
+                  Нет новостей по инструменту {{ selectedSecurityId().split('@')[0] }}. Снимите фильтр или загрузите новости MOEX.
+                } @else {
+                  Событий ещё нет.
+                }
+              </p>
+            } @else {
+              <div class="news-list">
+                @for (item of combinedFeed(); track item.id + '-' + $index) {
+                  @if (item.type === 'news') {
+                    <div class="news-item">
+                      <div class="news-time">{{ newsAi.formatNewsTime(item.data.dateTime) }}</div>
+                      <div class="news-type-dot" [class]="newsAi.getNewsTypeClass(item.data.type)"></div>
+                      <div class="news-content">
+                        <div class="news-header">
+                          <span class="news-type-name">{{ newsAi.getNewsTypeName(item.data.type) }}</span>
+                          @if (item.data.category && item.data.type === 5) {
+                            <span class="news-category-badge" [class]="getCategoryClass(item.data.category)">
+                              {{ getCategoryLabel(item.data.category) }}
+                            </span>
+                          }
+                          @if (item.data.securityId && item.data.securityId !== 'MOEX-NEWS') {
+                            <span class="news-security">{{ item.data.securityId }}</span>
+                          }
+                          @if (item.data.quantity) {
+                            <span class="news-quantity">×{{ item.data.quantity }}</span>
+                          }
+                        </div>
+                        <div class="news-message">{{ item.data.message }}</div>
+                        @if (item.data.url) {
+                          <a [href]="item.data.url" target="_blank" rel="noopener noreferrer" class="news-link">
+                            Читать полностью →
+                          </a>
+                        }
+                      </div>
+                    </div>
+                  } @else if (item.type === 'user_trade') {
+                    <div class="news-item user-trade-item">
+                      <div class="news-time">{{ newsAi.formatNewsTime(item.data.closedAt) }}</div>
+                      <div class="news-type-dot user-trade-dot"></div>
+                      <div class="news-content">
+                        <div class="news-header">
+                          <span class="news-type-name" style="color: #2196f3;">Ваша сделка</span>
+                          <span class="badge" [class.long]="item.data.direction === 'long'" [class.short]="item.data.direction === 'short'">
+                            {{ item.data.direction === 'long' ? 'Лонг' : 'Шорт' }}
+                          </span>
+                          @if (item.data.security?.isIn) {
+                            <span class="news-security">{{ item.data.security.isIn }}</span>
+                          }
+                        </div>
+                        <div class="news-message">
+                          {{ item.data.security?.name || item.data.security?.isIn }} ×{{ item.data.quantity?.buy ?? item.data.quantity?.sell ?? 0 }}:
+                          {{ formatMoney(item.data.money?.entryPrice) }} → {{ formatMoney(item.data.money?.exitPrice) }} ₽
+                        </div>
+                        <span class="trade-pnl" [class.profit]="item.data.result?.pnl > 0" [class.loss]="item.data.result?.pnl < 0">
+                          {{ item.data.result?.pnl > 0 ? '+' : '' }}{{ formatMoney(item.data.result?.pnl) }} ₽
+                        </span>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </main>
+
+    @if (showInstrumentSelector()) {
+      <div class="modal-overlay" (click)="showInstrumentSelector.set(false)">
+        <div class="instrument-modal" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Выбор инструмента</h3>
+            <button (click)="showInstrumentSelector.set(false)" class="modal-close">✕</button>
+          </div>
+          
+          <div class="modal-search">
+            <input 
+              type="text" 
+              [ngModel]="instrumentSearchQuery()" 
+              (ngModelChange)="instrumentSearchQuery.set($event)" 
+              placeholder="Поиск по названию, тикеру или ISIN..."
+              class="search-input"
+              autofocus
+            />
+            <label class="favorites-toggle">
+              <input type="checkbox" [checked]="showOnlyFavorites()" (change)="showOnlyFavorites.set($any($event.target).checked)" />
+              <span>Только избранные</span>
+            </label>
+          </div>
+
+          <div class="instrument-list">
+            @for (inst of filteredInstruments(); track inst.securityId) {
+              <div 
+                class="instrument-item" 
+                [class.active]="inst.securityId === selectedSecurityId()"
+                (click)="selectInstrument(inst.securityId)"
+              >
+                <span class="inst-name">{{ inst.shortName }}</span>
+                <span class="inst-id">{{ inst.securityId }}</span>
+                <span class="inst-full">{{ inst.fullName }}</span>
+                <button 
+                  (click)="$event.stopPropagation(); auth.toggleFavorite(inst.securityId)"
+                  class="fav-btn"
+                  [class.active]="auth.isFavorite(inst.securityId)"
+                >
+                  {{ auth.isFavorite(inst.securityId) ? '★' : '☆' }}
+                </button>
+              </div>
+            } @empty {
+              <p class="empty-state">Ничего не найдено</p>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,352 @@
+.news-feed {
+  grid-column: 1 / -1;
+}
+
+.news-feed .panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.news-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 800px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.news-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.news-list::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+  border-radius: 3px;
+}
+
+.news-list::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 3px;
+}
+
+.news-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-dark);
+  border-radius: 6px;
+  border-left: 3px solid var(--border-color);
+  transition: background 0.2s;
+}
+
+.news-item:hover {
+  background: var(--bg-hover);
+}
+
+.news-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: monospace;
+  min-width: 110px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.news-type-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.news-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.news-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.news-type-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.news-security {
+  font-size: 11px;
+  color: var(--color-accent);
+  font-family: monospace;
+  background: rgba(33, 150, 243, 0.1);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.news-quantity {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.news-message {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.news-description {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.4;
+  max-height: 40px;
+  overflow: hidden;
+}
+
+.news-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.news-link:hover {
+  color: #64b5f6;
+  text-decoration: underline;
+}
+
+.news-type-exec { background: #4caf50; box-shadow: 0 0 6px rgba(76, 175, 80, 0.5); }
+.news-type-signal { background: #ff9800; box-shadow: 0 0 6px rgba(255, 152, 0, 0.5); }
+.news-type-hidden { background: #2196f3; box-shadow: 0 0 6px rgba(33, 150, 243, 0.5); }
+.news-type-large { background: #9c27b0; box-shadow: 0 0 6px rgba(156, 39, 176, 0.5); }
+.news-type-large-exec { background: #f44336; box-shadow: 0 0 6px rgba(244, 67, 54, 0.5); }
+.news-type-default { background: #888; }
+.news-type-moex { background: #607d8b; box-shadow: 0 0 6px rgba(96, 125, 139, 0.5); }
+
+@media (max-width: 768px) {
+  .news-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .news-time {
+    min-width: auto;
+    width: 100%;
+    order: -1;
+  }
+}
+
+/* Фильтры новостей */
+.news-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 15px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.category-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cat-btn {
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.cat-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--text-primary);
+}
+
+.cat-btn.active {
+  color: white;
+  border-color: transparent;
+}
+
+.cat-btn.active.cat-exchange-btn { background: #607d8b; }
+.cat-btn.active.cat-issuer-btn { background: #795548; }
+.cat-btn.active.cat-market-btn { background: #5c6bc0; }
+.cat-btn.active.cat-other-btn { background: #78909c; }
+.cat-btn:not(.cat-exchange-btn):not(.cat-issuer-btn):not(.cat-market-btn):not(.cat-other-btn).active {
+  background: var(--color-accent);
+}
+
+.cat-count {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+.ticker-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ticker-filter input[type="checkbox"] {
+  cursor: pointer;
+  accent-color: var(--color-accent);
+}
+
+.news-category-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.cat-exchange { background: rgba(96, 125, 139, 0.25); color: #90a4ae; }
+.cat-issuer { background: rgba(121, 85, 72, 0.25); color: #bcaaa4; }
+.cat-market { background: rgba(92, 107, 192, 0.25); color: #9fa8da; }
+.cat-other { background: rgba(120, 120, 120, 0.25); color: #bdbdbd; }
+
+.btn-moex {
+  background: #607d8b;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-moex:hover {
+  background: #455a64;
+  transform: translateY(-1px);
+}
+
+/* Правая группа в шапке панелей */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Кнопка сворачивания — уже в правом верхнем углу за счёт space-between в panel-header */
+.collapse-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.collapse-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Строка действий ленты: кнопка возврата + чекбокс */
+.feed-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.scroll-up-btn {
+  background: var(--bg-dark);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.scroll-up-btn:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+/* Вкладка «Мои сделки» */
+.cat-trades-btn.active {
+  background: #2196f3;
+  color: #fff;
+  border-color: #2196f3;
+}
+
+/* Точка у сделки в ленте */
+.user-trade-dot {
+  background: #2196f3 !important;
+  border-radius: 50%;
+}
+
+/* Кнопка «Перейти к событиям» в легенде графика */
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.scroll-down-btn {
+  margin-left: auto;
+  background: var(--bg-dark);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.scroll-down-btn:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
