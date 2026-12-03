@@ -29,17 +29,17 @@
 
 ## Материалы проекта
 
-**Демонстрационное видео:** [RiskDashboard.mp4](https://github.com/lite-invest-hackathon-2026/solo-alfo-legioner/releases/download/v1.0.0/RiskDashboard.mp4)
+**Демонстрационное видео:** [RiskDashboard.mp4](https://github.com/Arseney42/Risk-Dashboard/releases/download/v1.0.0/RiskDashboard.mp4)
 
-**Презентация проекта:** [Презентация](https://github.com/lite-invest-hackathon-2026/solo-alfo-legioner/releases/download/v1.0.0/Presentation.pptx)
+**Презентация проекта:** [Презентация](https://github.com/Arseney42/Risk-Dashboard/releases/download/v1.0.0/Presentation.pptx)
 
 ## Скачать и запустить приложение
 
-Готовая portable-версия приложения доступна в разделе [GitHub Releases](https://github.com/lite-invest-hackathon-2026/solo-alfo-legioner/releases).
+Готовая portable-версия приложения доступна в разделе [GitHub Releases](https://github.com/Arseney42/Risk-Dashboard/releases/download/v1.0.0/Risk-Dashboard-Portable.exe).
 
 ### Инструкция по установке
 
-1. Откройте страницу [Releases](https://github.com/lite-invest-hackathon-2026/solo-alfo-legioner/releases).
+1. Откройте страницу [Releases](https://github.com/Arseney42/Risk-Dashboard/releases).
 2. Скачайте файл `Risk-Dashboard-Portable.exe` из раздела Assets.
 3. Запустите скачанный EXE-файл.
 4. Дождитесь открытия приложения.
